@@ -5,6 +5,13 @@
 
 ## 更新日志（每个功能分支增量追加，最新在上）
 
+### 2026-12-17 · `feature/architecture_docs_202612171742`
+- 📄 新增 `docs/coding_harness_architecture.docx`：10 章架构与特点详解
+  （九环节管线、声明式 Skill 与 actions.py 五动词详解、四层记忆/Graphiti、
+  安全边界、配置/CLI/API、实测验证数据、移植溯源与已知限制）
+- 🔧 新增 `scripts/build_architecture_doc.py`：文档一键再生成（代码演进后重跑即可）
+- ✅ 验证：docx 读回校验（11 个一级章节 / 9 张表格）；代码零改动，测试基线不变
+
 ### 2026-12-17 · `feature/coding_harness_platform_202612171741`
 - 🎉 平台首个完整版本：九环节执行管线全量落地
   （planner → scheduler → subagent → context manager → execution engine →
