@@ -9,4 +9,5 @@ var/
 dist/
 .pytest_cache/
 .DS_Store
-harness.env*.qwen/
+harness.env*
+.qwen/
