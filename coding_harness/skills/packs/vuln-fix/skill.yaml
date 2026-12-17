@@ -1,0 +1,76 @@
+name: vuln-fix
+description: GitHub Dependabot 漏洞清单/过期依赖的自动消费与修复候选生成（扫描 → 修复验证 → PR 或失败报告）
+triggers:
+  keywords: [漏洞, cve, dependabot, 依赖升级, 过期依赖, 安全修复, vulnerability, ghsa]
+  events: [dependabot_alert]
+task_template:
+  role: security_fixer
+  instruction: "消费 Dependabot 漏洞清单并生成修复候选：依次调用 skill_vuln_scan → skill_vuln_fix → skill_vuln_publish；验证失败则输出失败报告与人工处理建议，不发 PR。"
+  deliverables:
+    - security/analysis.json
+    - security/fix-report.json
+    - "PR 或 security/failure-report.json"
+  acceptance:
+    - all open alerts analyzed
+    - verification report exists
+    - PR only if verification passed
+instructions: |
+  流程（严格按序）：
+  1. skill_vuln_scan — 拉取 Dependabot 漏洞清单，分析修复版本可用性、
+  依赖冲突，输出 security/analysis.json。
+  2. skill_vuln_fix — 生成候选版本升级（requirements.txt），本地回归验证，
+  输出 security/fix-report.json。
+  3. skill_vuln_publish — 验证通过 → feature 分支 + PR（附验证报告与
+  security-fix-verify 工作流）；验证失败 → 输出 failure-report.json 与
+  人工处理建议，绝不发 PR，绝不自动合并。
+steps:
+  - id: scan
+    tool: skill_vuln_scan
+    action: analyze_alerts
+    description: Consume Dependabot alerts; analyze fix availability and dependency conflicts; write security/analysis.json.
+    params:
+      report: security/analysis.json
+      requirements: requirements.txt
+  - id: fix
+    tool: skill_vuln_fix
+    action: upgrade_dependencies
+    description: Generate candidate version upgrades and run local regression verification; write security/fix-report.json.
+    params:
+      analysis: security/analysis.json
+      analysis_step: scan
+      requirements: requirements.txt
+      report: security/fix-report.json
+      tests: tests
+      verification_note: "container build/deploy verification runs in the security-fix-verify workflow"
+  - id: publish
+    tool: skill_vuln_publish
+    action: publish_pr
+    description: Publish verified fix candidates as a PR, or emit a failure report with human recommendations. Never merges.
+    params:
+      requires_step: fix
+      requires_report: security/fix-report.json
+      failure_reason: "verification failed; no PR created"
+      on_failure:
+        report: security/failure-report.json
+        recommendations:
+          - "检查 fix-report.json 中失败的测试输出，定位不兼容升级"
+          - "对冲突依赖尝试次新修复版本或寻找替代库"
+          - "无修复版本的漏洞：评估缓解措施（WAF/禁用功能/隔离）并跟踪上游"
+          - "人工修复后重新运行 skill_vuln_fix 验证"
+      workflow:
+        renderer: security-fix-verify
+        dest: .github/workflows/security-fix-verify.yml
+        vars: [python_version, app_module]
+      branch_prefix: "security/fix-"
+      include_files:
+        - requirements.txt
+        - .github/workflows/security-fix-verify.yml
+        - security/fix-report.json
+      commit_message: "security({project}): dependency fix candidates"
+      title: "[security] {project}: vulnerability fix candidates"
+      attach_checks: true
+      body: |
+        Agent-generated dependency upgrade candidates from Dependabot alerts.
+        Local regression verification passed; full build/test/audit runs in the security-fix-verify workflow.
+
+        **Human approval required to merge.**

@@ -1,0 +1,34 @@
+[project]
+name = "coding-harness"
+version = "0.1.0"
+description = "Multi-project agent coding harness: planner -> scheduler -> subagent -> context -> engine -> tools -> controller -> state -> checkpoint, with skills and 4-layer graphiti memory"
+requires-python = ">=3.12"
+dependencies = [
+    "langgraph>=1.0",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "httpx>=0.28",
+    "pydantic>=2.11",
+    "pyyaml>=6.0",
+    "jinja2>=3.1",
+]
+
+[project.optional-dependencies]
+graphiti = ["graphiti-core[falkordblite]>=0.32"]
+ansible = ["ansible-core>=2.17", "ansible-lint>=24.0"]
+dev = ["pytest>=8", "pytest-asyncio>=0.24"]
+
+[project.scripts]
+coding-harness = "coding_harness.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.8"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+module-name = "coding_harness"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"

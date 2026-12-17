@@ -1,0 +1,2 @@
+project: demo-api
+goal: 修复 dependabot 漏洞并升级过期依赖

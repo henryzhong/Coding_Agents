@@ -1,0 +1,11 @@
+---
+app_name: {{ app_name }}
+python_bin: {{ python_bin }}
+venv_path: {{ venv_path }}
+app_requirements: {{ app_requirements }}
+systemd_unit_path: {{ systemd_unit_path }}
+deploy_port: {{ deploy_port }}
+health_endpoint: {{ health_endpoint }}
+postgres_password: "{% raw %}{{ vault_postgres_password }}{% endraw %}"
+redis_password: "{% raw %}{{ vault_redis_password }}{% endraw %}"
+api_token: "{% raw %}{{ vault_api_token }}{% endraw %}"

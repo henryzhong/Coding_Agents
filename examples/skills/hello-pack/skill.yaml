@@ -1,0 +1,15 @@
+name: hello-pack
+description: 最小可插拔示例 Skill：渲染一个问候文件（演示声明式加载，无 Python）
+triggers:
+  keywords: [hello, 问候]
+  events: [hello_event]
+instructions: |
+  调用 skill_hello_pack_greet 生成 out/hello.txt，然后 finish。
+steps:
+  - id: greet
+    action: render_templates
+    description: Render a greeting file from the project profile.
+    params:
+      dest: out
+      templates:
+        hello.txt: templates/hello.txt.j2

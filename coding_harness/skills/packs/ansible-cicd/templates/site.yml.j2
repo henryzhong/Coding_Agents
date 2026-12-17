@@ -1,0 +1,29 @@
+---
+- name: Deploy {{ app_name }}
+  hosts: app_servers
+  gather_facts: false
+  tasks:
+    - name: Create application virtualenv
+      ansible.builtin.command:
+        cmd: "{{ python_bin }} -m venv {{ venv_path }}"
+        creates: "{{ venv_path }}/bin/activate"
+
+    - name: Install application dependencies
+      ansible.builtin.pip:
+        requirements: "{{ app_requirements }}"
+        virtualenv: "{{ venv_path }}"
+        state: present
+
+    - name: Install systemd unit
+      ansible.builtin.template:
+        src: templates/app.service.j2
+        dest: "{{ systemd_unit_path }}"
+        mode: "0644"
+      notify: Restart application
+
+  handlers:
+    - name: Restart application
+      ansible.builtin.systemd:
+        name: "{{ app_name }}"
+        state: restarted
+        daemon_reload: true

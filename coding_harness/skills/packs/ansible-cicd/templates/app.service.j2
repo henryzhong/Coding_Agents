@@ -1,0 +1,17 @@
+[Unit]
+Description={{ app_name }} application service
+After=network.target
+
+[Service]
+Type=simple
+User={{ app_user }}
+WorkingDirectory={{ app_dir }}
+Environment=PORT={{ deploy_port }}
+ExecStart={{ venv_path }}/bin/uvicorn app:app --host 0.0.0.0 --port {{ deploy_port }}
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

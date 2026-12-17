@@ -1,0 +1,5 @@
+project: demo-api
+goal: 为 demo-api 生成受控的 Ansible 部署候选，并消费 Dependabot 漏洞清单生成修复候选
+skills:
+  - ansible-cicd
+  - vuln-fix

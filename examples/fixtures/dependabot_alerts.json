@@ -1,0 +1,42 @@
+[
+  {
+    "number": 1,
+    "state": "open",
+    "dependency": {
+      "package": {"ecosystem": "pip", "name": "requests"},
+      "manifest_path": "requirements.txt",
+      "scope": "runtime"
+    },
+    "security_advisory": {
+      "ghsa_id": "GHSA-x84v-xcm2-53pg",
+      "cve_id": "CVE-2018-18074",
+      "severity": "high",
+      "summary": "requests sends HTTP Authorization header to redirect targets on https->http downgrade"
+    },
+    "security_vulnerability": {
+      "vulnerable_version_range": "< 2.20.0",
+      "first_patched_version": {"identifier": "2.31.0"}
+    },
+    "html_url": "https://github.com/local/demo-api/security/dependabot/1"
+  },
+  {
+    "number": 2,
+    "state": "open",
+    "dependency": {
+      "package": {"ecosystem": "pip", "name": "uvicorn"},
+      "manifest_path": "requirements.txt",
+      "scope": "runtime"
+    },
+    "security_advisory": {
+      "ghsa_id": "GHSA-demo-0002",
+      "cve_id": null,
+      "severity": "moderate",
+      "summary": "demo fixture: request smuggling in legacy proxy mode (no upstream fix yet)"
+    },
+    "security_vulnerability": {
+      "vulnerable_version_range": "<= 0.30.0",
+      "first_patched_version": null
+    },
+    "html_url": "https://github.com/local/demo-api/security/dependabot/2"
+  }
+]

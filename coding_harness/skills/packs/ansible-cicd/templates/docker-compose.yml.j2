@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_password
+    secrets:
+      - pg_password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    image: python:{{ python_version }}-slim
+    working_dir: /srv
+    volumes:
+      - ..:/srv
+    command: >
+      bash -c "pip install -r requirements.txt &&
+      uvicorn app:app --host 0.0.0.0 --port {{ deploy_port }}"
+    ports:
+      - "{{ deploy_port }}:{{ deploy_port }}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+secrets:
+  pg_password:
+    file: ./secrets/pg_password.txt

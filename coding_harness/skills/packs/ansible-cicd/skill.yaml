@@ -1,0 +1,93 @@
+name: ansible-cicd
+description: 基于 Ansible 的 CI/CD 部署代码生成与变更治理（候选生成 → 校验 → Vault 加密 → PR）
+triggers:
+  keywords: [ansible, playbook, 部署, deploy, iac, ci/cd, systemd, 部署候选]
+  events: [deploy_request]
+task_template:
+  role: iac_engineer
+  instruction: "为项目生成 Ansible 部署候选（playbook/inventory/group_vars/systemd/compose/CI workflow），依次调用 skill_ansible_generate → skill_ansible_validate → skill_ansible_publish，产出 PR。"
+  deliverables:
+    - deploy/site.yml
+    - deploy/validation-report.json
+    - .github/workflows/deploy-verify.yml
+    - PR
+  acceptance:
+    - ansible-lint exit 0
+    - syntax-check exit 0
+    - validation report passed=true
+    - PR opened (no merge)
+instructions: |
+  流程（严格按序）：
+  1. skill_ansible_generate — 从项目变量+白名单模板生成候选 deploy/site.yml、
+  inventory、group_vars、systemd 单元、docker-compose 与
+  .github/workflows/deploy-verify.yml。
+  2. skill_ansible_validate — ansible-lint + 语法检查；幂等性/部署/故障注入
+  由 CI 工作流在容器中验证，不在本机执行。
+  3. skill_ansible_publish — 校验通过后：Vault 加密项目密钥 → feature 分支
+  → commit → PR（附验证报告）。校验不通过禁止 publish。
+  模板白名单: docker-compose.yml, group_vars/all.yml, inventory.ini, site.yml,
+  templates/app.service.j2。
+  密钥值来自 HARNESS_SECRET_<NAME> 环境变量；绝不把明文密钥写进仓库。
+steps:
+  - id: generate
+    tool: skill_ansible_generate
+    action: render_templates
+    description: Generate candidate Ansible deployment files from the project profile and whitelisted templates.
+    params:
+      dest: deploy
+      defaults:
+        app_name: "{__project__}"
+        python_bin: python3
+        python_version: "3.12"
+        venv_path: "/opt/{app_name}/venv"
+        app_requirements: "/opt/{app_name}/app/requirements.txt"
+        systemd_unit_path: "/etc/systemd/system/{app_name}.service"
+        app_user: app
+        app_dir: "/opt/{app_name}/app"
+        deploy_port: 8000
+        health_endpoint: /health
+      templates:
+        site.yml: templates/site.yml.j2
+        inventory.ini: templates/inventory.ini.j2
+        group_vars/all.yml: templates/group_vars_all.yml.j2
+        templates/app.service.j2: templates/app.service.j2
+        docker-compose.yml: templates/docker-compose.yml.j2
+      workflow:
+        renderer: deploy-verify
+        dest: .github/workflows/deploy-verify.yml
+        vars: [python_version, deploy_port, health_endpoint]
+  - id: validate
+    tool: skill_ansible_validate
+    action: validate
+    description: Run ansible-lint + syntax check on the generated candidates; writes deploy/validation-report.json.
+    params:
+      checks:
+        - name: lint
+          tool: ansible_lint
+          args: {path: deploy}
+        - name: syntax
+          tool: ansible_syntax_check
+          args: {playbook: deploy/site.yml, inventory: deploy/inventory.ini}
+      extra:
+        idempotency: "deferred to CI: deploy-verify workflow asserts changed=0 on the second playbook run inside containers"
+      report: deploy/validation-report.json
+  - id: publish
+    tool: skill_ansible_publish
+    action: publish_pr
+    description: Vault-encrypt secrets, commit candidates to a feature branch and open a PR. Requires a passing validation report.
+    params:
+      requires_step: validate
+      requires_report: deploy/validation-report.json
+      failure_reason: "validation failed; fix candidates first"
+      vault:
+        dest: deploy/group_vars/vault.yml
+      branch_prefix: "iac/{app_name}-"
+      include_prefixes: [deploy/, .github/]
+      commit_message: "iac({project}): candidate deployment configuration"
+      title: "[iac] {project}: Ansible deployment candidate"
+      body: |
+        Agent-generated candidate IaC. Validated: ansible-lint + syntax check.
+        Idempotency / containerized deploy / fault injection run in the deploy-verify workflow.
+        Secrets are Ansible-Vault encrypted; the vault password lives only in GitHub Actions Secrets.
+
+        **Human approval required to merge.**

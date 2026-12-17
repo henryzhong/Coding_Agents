@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+runs/
+data/
+var/
+*.egg-info/
+dist/
+.pytest_cache/
+.DS_Store
+harness.env*.qwen/
